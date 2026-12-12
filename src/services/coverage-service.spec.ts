@@ -20,7 +20,7 @@ import { teamcityReport } from '@providers/teamcity.provider';
 import { DEFAULT_REPORTERS } from '@constants/coverage.constant';
 import { jsonSummaryReport } from '@providers/json-summary.provider';
 import { textSummaryReport } from '@providers/text-summary.provider';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
 /**
  * Tests
@@ -124,6 +124,61 @@ describe('CoverageService', () => {
             create().render('json');
 
             expect(existsSync(out)).toBe(false);
+        });
+    });
+
+    describe('addUntested', () => {
+        // A project with one file that a test loaded, one that none did, one with only types, and a spec
+        const project = (): string => {
+            const cwd = join(folder, 'project');
+            mkdirSync(join(cwd, 'src'), { recursive: true });
+            writeFileSync(join(cwd, 'src', 'used.ts'), 'export const used = 1;\n');
+            writeFileSync(join(cwd, 'src', 'unused.ts'), 'export function never(a: number) {\n    return a > 0 ? a : -a;\n}\n');
+            writeFileSync(join(cwd, 'src', 'types.ts'), 'export interface A { a: number }\n');
+            writeFileSync(join(cwd, 'src', 'unused.spec.ts'), 'export const spec = 1;\n');
+
+            return cwd;
+        };
+
+        test('should add every covered file that no test loaded, with all its counters at zero', () => {
+            const cwd = project();
+            const service = new CoverageService({ include: [ 'src/**' ], all: true, reporters: [] }, cwd);
+            const used = join(cwd, 'src', 'used.ts');
+            service.collector.add({ [used]: { meta: { statements: [[ 1, 1 ]], functions: [], branches: [] }, statements: [ 3 ], functions: [], branches: [] } });
+            service.addUntested();
+            const unused = service.collector.files.get(join(cwd, 'src', 'unused.ts'))!;
+
+            expect([ ...service.collector.files.keys() ].sort()).toEqual([ join(cwd, 'src', 'unused.ts'), used ]);
+            expect(service.collector.files.get(used)!.lines.get(1)).toBe(3);
+            expect(service.collector.metrics(unused)).toEqual({
+                lines: { covered: 0, total: 1 },
+                statements: { covered: 0, total: 1 },
+                functions: { covered: 0, total: 1 },
+                branches: { covered: 0, total: 2 }
+            });
+        });
+
+        test('should do nothing without all', () => {
+            const service = new CoverageService({ include: [ 'src/**' ], reporters: [] }, project());
+            service.addUntested();
+
+            expect(service.collector.files.size).toBe(0);
+        });
+
+        test('should list the untested files in the reports of write and render', () => {
+            const cwd = project();
+            const service = new CoverageService({ include: [ 'src/**' ], all: true, reporters: [ 'text' ] }, cwd);
+            const printed: Array<string> = [];
+            service.write(text => printed.push(text));
+
+            expect(strip(printed[0])).toContain('unused.ts');
+            expect(new CoverageService({ include: [ 'src/**' ], all: true }, cwd).render('json-summary')).toContain(join(cwd, 'src', 'unused.ts'));
+        });
+
+        test('should count the untested files in the thresholds', () => {
+            const service = new CoverageService({ include: [ 'src/**' ], all: true, reporters: [], thresholds: { lines: 1 } }, project());
+
+            expect(service.write(() => undefined)).toEqual([ 'Coverage: "global" coverage threshold for lines (1%) not met: 0%' ]);
         });
     });
 
