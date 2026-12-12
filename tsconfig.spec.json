@@ -1,0 +1,21 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "composite": true,
+        "rootDir": ".",
+        "types": [
+            "node",
+            "@remotex-labs/xjet"
+        ]
+    },
+    "include": [
+        "**/*.ts",
+        "**/*.spec.ts"
+    ],
+    "exclude": [
+        "dist",
+        "docs",
+        "node_modules",
+        "config.xbuild.ts"
+    ]
+}
