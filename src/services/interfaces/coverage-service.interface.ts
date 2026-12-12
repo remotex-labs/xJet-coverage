@@ -106,4 +106,18 @@ export interface CoverageOptionsInterface extends CollectorOptionsInterface {
      */
 
     thresholds?: ThresholdsType;
+
+    /**
+     * Whether the reports also list the files that `include` matches but no test loaded, at 0%.
+     *
+     * @remarks
+     * Without it, a report lists only the files that a test loaded, since only those are instrumented.
+     * With it, {@link CoverageService.write} and {@link CoverageService.render} first search the folders
+     * that `include` names, and count every covered script that the run never loaded as not run.
+     * Jest does the same when `collectCoverageFrom` is set.
+     *
+     * @since 1.1.0
+     */
+
+    all?: boolean;
 }

@@ -10,15 +10,19 @@ import type { CoverageOptionsInterface, CoverageReporterOptionsInterface } from 
  * Imports
  */
 
+import { readFileSync } from 'node:fs';
 import { join, resolve } from '@remotex-labs/xmap';
 import { htmlReport } from '@providers/html.provider';
 import { jsonReport } from '@providers/json.provider';
 import { lcovReport } from '@providers/lcov.provider';
 import { textReport } from '@providers/text.provider';
+import { ProbeService } from '@services/probe.service';
+import { sourceFiles } from '@components/files.component';
 import { cloverReport } from '@providers/clover.provider';
 import { writeReport } from '@components/report.component';
 import { teamcityReport } from '@providers/teamcity.provider';
 import { CollectorService } from '@services/collector.service';
+import { DEFAULT_INCLUDE } from '@constants/collector.constant';
 import { coberturaReport } from '@providers/cobertura.provider';
 import { probePlugin } from '@components/probe-plugin.component';
 import { checkThresholds } from '@components/threshold.component';
@@ -113,6 +117,7 @@ export class CoverageService {
      * @remarks
      * Printed reports go to `print`, unless their options name a `file`, which gets them without colors.
      * File reports go to the coverage folder, which is created only when a reporter writes to it.
+     * With `all` set, the files that no test loaded are added first, with one search for all the reports.
      * The caller decides what a failed threshold does, such as setting the exit code.
      *
      * @example
@@ -125,6 +130,7 @@ export class CoverageService {
      */
 
     write(print: (text: string) => void): Array<string> {
+        this.addUntested();
         const directory = resolve(this.collector.cwd, this.options.directory ?? DEFAULT_DIRECTORY);
 
         for (const entry of this.options.reporters ?? DEFAULT_REPORTERS) {
@@ -132,8 +138,8 @@ export class CoverageService {
             const settings = (typeof entry === 'string' ? undefined : entry[1]) ?? {};
 
             if (PRINTED_REPORTERS[reporter]) {
-                if (settings.file) writeReport(join(directory, settings.file), `${ this.render(reporter, { ...settings, colors: false }) }\n`);
-                else print(`\n${ this.render(reporter, settings) }\n`);
+                if (settings.file) writeReport(join(directory, settings.file), `${ this.produce(reporter, { ...settings, colors: false }) }\n`);
+                else print(`\n${ this.produce(reporter, settings) }\n`);
                 continue;
             }
 
@@ -142,7 +148,7 @@ export class CoverageService {
             }
 
             const file = REPORT_FILES[reporter];
-            if (file) writeReport(join(directory, settings.file ?? file), this.render(reporter, settings)!);
+            if (file) writeReport(join(directory, settings.file ?? file), this.produce(reporter, settings)!);
         }
 
         return checkThresholds(this.collector, this.options.thresholds);
@@ -160,6 +166,7 @@ export class CoverageService {
      * an HTTP request, a CI annotation, a database, or a test assertion.
      * The text reports carry ANSI colors unless `colors` is `false`.
      * `text-lcov` is the LCOV data trimmed for printing, while `lcov` and `lcovonly` keep the final line break of the file.
+     * With `all` set, the files that no test loaded are added first.
      *
      * @example
      * ```ts
@@ -172,6 +179,78 @@ export class CoverageService {
      */
 
     render(reporter: CoverageReporterType, options: CoverageReporterOptionsInterface = {}): string | undefined {
+        this.addUntested();
+
+        return this.produce(reporter, options);
+    }
+
+    /**
+     * Adds the files that `include` matches but no test loaded, with every counter at zero, when `all` is set.
+     *
+     * @remarks
+     * Each such file is parsed as the plugin would instrument it, so its statements, functions,
+     * and branches are the same ones that a run would count, all of them not run.
+     * A file that a test loaded keeps its counts, and a file with nothing to count, such as one with only types,
+     * is left out, so calling it again only searches the folders.
+     * {@link CoverageService.write} and {@link CoverageService.render} call it, so a caller rarely needs to.
+     *
+     * @example
+     * ```ts
+     * const coverage = new CoverageService({ include: [ 'src/**' ], all: true });
+     * coverage.addUntested();
+     *
+     * coverage.collector.files.has('/project/src/never-imported.ts'); // true
+     * ```
+     *
+     * @since 1.1.0
+     */
+
+    addUntested(): void {
+        if (!this.options.all) return;
+
+        const { collector } = this;
+        for (const file of sourceFiles(collector.cwd, this.options.include ?? DEFAULT_INCLUDE, collector.included)) {
+            if (collector.files.has(file)) continue;
+
+            let code: string;
+            try {
+                code = readFileSync(file, 'utf8');
+            } catch {
+                continue;
+            }
+
+            const probe = new ProbeService(code, file);
+            probe.instrument();
+
+            const { meta } = probe;
+            if (!meta.statements.length && !meta.functions.length) continue;
+
+            collector.add({
+                [file]: {
+                    meta,
+                    statements: new Array<number>(meta.statements.length).fill(0),
+                    functions: new Array<number>(meta.functions.length).fill(0),
+                    branches: new Array<number>(meta.branches.length).fill(0)
+                }
+            });
+        }
+    }
+
+    /**
+     * Runs the report function of a reporter.
+     *
+     * @param reporter - The reporter
+     * @param options - Its options
+     * @returns The report, or `undefined` for a reporter without a text form
+     *
+     * @remarks
+     * {@link CoverageService.write} calls it for each reporter after one search for untested files,
+     * rather than {@link CoverageService.render}, which would search again for every report.
+     *
+     * @since 1.1.0
+     */
+
+    private produce(reporter: CoverageReporterType, options: CoverageReporterOptionsInterface): string | undefined {
         switch (reporter) {
             case 'text': return textReport(this.collector, options);
             case 'text-summary': return textSummaryReport(this.collector, options);
