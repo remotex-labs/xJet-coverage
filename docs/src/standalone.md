@@ -216,7 +216,9 @@ Whatever the bundler, keep these:
 
 ## What gets reported
 
-- Only files that the bundle loaded are reported. A file that nothing imports is not listed as 0%.
+- Only files that the bundle loaded are reported, unless `all` is set. With `all`, every file that `include` matches
+  is reported, and a file that nothing imports is listed at 0%. Set `include` to the source folder with it,
+  since only the folders that `include` names are searched.
 - Inside a loaded file, every statement, function, and branch is reported, whether it ran or not,
   and tree shaking does not change that: the positions of the counters come from the source, before bundling.
 - Files outside the project folder, `.d.ts` files, and anything `exclude` matches are never counted.

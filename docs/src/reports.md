@@ -245,6 +245,7 @@ const coverage = new CoverageService({
 | `reporters` | `[ 'clover', 'json', 'lcov', 'text' ]` | The reporters that `write` produces, by name or as `[ name, options ]`. |
 | `directory` | `'coverage'` | The folder that receives the report files, relative to the project folder. |
 | `thresholds` | none | The minimums that make `write` return failures. |
+| `all` | `false` | Also report the files that `include` matches but no test loaded, at 0%. |
 
 The second argument is the project folder, `process.cwd()` by default.
 The patterns, the paths in the reports, and the coverage folder are all relative to it.

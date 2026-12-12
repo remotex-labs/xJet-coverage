@@ -33,6 +33,7 @@ const coverage = new CoverageService({ include: [ 'src/**' ], reporters: [ 'text
 | `plugin()` | The esbuild plugin that adds counters to the covered files. See [`probePlugin`](#probeplugin). |
 | `write(print)` | Writes the reports, printed ones such as `text` to `print`, and returns a message for every threshold not met. |
 | `render(reporter, options?)` | Returns one report as a string, without printing or writing anything: JSON, LCOV, XML, or text. See [Reports](reports#render-one-report-as-a-string). |
+| `addUntested()` | With `all`, adds the files that `include` matches but no test loaded, at 0%. `write` and `render` call it first. |
 
 A new run, such as a watch rerun, either creates a new service or calls `collector.reset()`.
 
@@ -99,6 +100,20 @@ const { program } = parseSync('a.ts', 'import a from "a";\nexport const b = 1;')
 program.body.map(isCounted); // [ false, true ]
 ```
 
+## File search
+
+The search behind `all`, for a tool that lists the covered files on its own:
+
+| Function | Returns |
+| --- | --- |
+| `sourceFiles(cwd, include, included)` | The absolute paths of the scripts under the folders that `include` names, that `included` accepts, without `.d.ts` files. |
+| `patternBase(pattern)` | The folder that a pattern can match in: `'src'` for `'src/**'`, and `''` for a regular expression. |
+
+```ts
+sourceFiles(coverage.collector.cwd, [ 'src/**' ], coverage.collector.included);
+// [ '/project/src/main.ts', '/project/src/math.ts' ]
+```
+
 ## Report producers
 
 Each format is an exported function that takes a [`CollectorService`](#collectorservice) and returns the report:
@@ -122,6 +137,7 @@ jsonSummaryReport(coverage.collector); // '{"total":{"lines":{"total":5,"covered
 | `reporters` | `[ 'clover', 'json', 'lcov', 'text' ]` | The reporters, by name or as `[ name, options ]`. |
 | `directory` | `'coverage'` | The folder that receives the report files. |
 | `thresholds` | none | The minimums that fail the run. |
+| `all` | `false` | Also report the files that `include` matches but no test loaded, at 0%. |
 
 The reporters, their options, and the thresholds are the ones of
 [xJet's coverage settings](https://remotex-labs.github.io/xJet/configuration/coverage#reports).
