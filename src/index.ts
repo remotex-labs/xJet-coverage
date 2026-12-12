@@ -14,6 +14,7 @@ export { COVERAGE_GLOBAL } from '@constants/probe.constant';
 
 // Export components
 export * from '@components/node.component';
+export * from '@components/files.component';
 export * from '@components/threshold.component';
 export * from '@components/probe-plugin.component';
 
