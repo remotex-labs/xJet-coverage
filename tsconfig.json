@@ -1,0 +1,54 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "target": "ESNext",
+        "module": "ESNext",
+        "outDir": "dist",
+        "rootDir": "src",
+        "composite": false,
+        "declaration": true,
+        "skipLibCheck": true,
+        "esModuleInterop": false,
+        "moduleDetection": "force",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "forceConsistentCasingInFileNames": true,
+        "lib": [
+            "esnext"
+        ],
+        "types": [
+            "node"
+        ],
+        "paths": {
+            "@reports/*": [
+                "./src/reports/*"
+            ],
+            "@services/*": [
+                "./src/services/*"
+            ],
+            "@providers/*": [
+                "./src/providers/*"
+            ],
+            "@constants/*": [
+                "./src/constants/*"
+            ],
+            "@components/*": [
+                "./src/components/*"
+            ],
+            "@interfaces/*": [
+                "./src/interfaces/*"
+            ]
+        }
+    },
+    "include": [
+        "src/**/*.ts"
+    ],
+    "exclude": [
+        "dist",
+        "**/*.spec.ts",
+        "node_modules"
+    ],
+    "references": [
+        { "path": "./tsconfig.spec.json" }
+    ]
+}
