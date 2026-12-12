@@ -1,0 +1,30 @@
+# Release Notes
+
+The current line is `v1.0.x`. Each release of `@remotex-labs/xjet-coverage` in this line is listed below, newest first.
+
+## v1.0.0
+
+The first release. Coverage moves out of [xJet](https://remotex-labs.github.io/xJet/) into its own package, so a project
+that never collects coverage never downloads its native parser.
+
+```bash
+npm install -D @remotex-labs/xjet-coverage
+npx xjet --coverage
+```
+
+- **Added**: [`CoverageService`](api#coverageservice) - instruments the sources, collects the counts, and writes the reports
+  of one run.
+- **Added**: [`ProbeService`](api#probeservice) and [`probePlugin`](api#probeplugin) - counters built into the source with
+  [oxc](https://oxc.rs/docs/guide/usage/parser), so coverage works on any engine, workers and remote runners alike.
+- **Added**: [`CollectorService`](api#collectorservice) - merges the counts of every suite into lines, functions, and branches.
+- **Added**: Jest's reporters, `text`, `text-summary`, `text-lcov`, `teamcity`, `json`, `json-summary`, `lcov` with its
+  HTML report, `lcovonly`, `html`, `clover`, and `cobertura`, and Jest's thresholds.
+- **Added**: [`render`](reports#render-one-report-as-a-string) - one report as a string, such as JSON, LCOV, or Cobertura XML,
+  without printing or writing a file, with ANSI colors on the text reports unless `colors` is `false`.
+- **Added**: [Producer functions](reports#producer-functions) - `jsonReport`, `lcovReport`, `coberturaReport`, and the others,
+  for a collector of your own.
+
+## See also
+
+- [Getting Started](guide)
+- [API](api)
