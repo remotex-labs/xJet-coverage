@@ -1,0 +1,93 @@
+{
+    "name": "@remotex-labs/xjet-coverage",
+    "main": "dist/index.js",
+    "type": "module",
+    "sideEffects": false,
+    "types": "./dist/index.d.ts",
+    "module": "./dist/index.js",
+    "author": "Garefild",
+    "version": "1.0.0-local",
+    "license": "MPL-2.0",
+    "description": "xJet-coverage: Code coverage for xJet on any JavaScript engine",
+    "homepage": "https://remotex-labs.github.io/xJet-coverage/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/remotex-labs/xJet-coverage.git"
+    },
+    "bugs": {
+        "url": "https://github.com/remotex-labs/xJet-coverage/issues"
+    },
+    "keywords": [
+        "jet",
+        "xjet",
+        "test",
+        "lcov",
+        "jest",
+        "esbuild",
+        "istanbul",
+        "coverage",
+        "cobertura",
+        "typescript"
+    ],
+    "engines": {
+        "node": ">=22"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist",
+        "!dist/*.tsbuildinfo",
+        "LICENSE",
+        "README.md"
+    ],
+    "scripts": {
+        "dev":              "xBuild -w",
+        "build":            "xBuild",
+        "build:clean":      "rm -rf ./dist && xBuild",
+
+        "test":             "xjet",
+
+        "lint":             "pnpm lint:md && pnpm lint:eslint && pnpm lint:typescript",
+        "lint:md":          "markdownlint \"**/*.md\" --ignore node_modules",
+        "lint:eslint":      "eslint . -c ./eslint.config.mjs",
+        "lint:typescript":  "xBuild --tc",
+
+        "docs:dev":         "vitepress dev docs",
+        "docs:build":       "vitepress build docs",
+        "docs:preview":     "vitepress preview docs"
+    },
+    "dependencies": {
+        "oxc-parser": "0.162.0",
+
+        "@remotex-labs/xmap": "^6.0.1",
+        "@remotex-labs/xglob": "^1.0.0",
+        "@remotex-labs/xansi": "^2.0.0"
+    },
+    "devDependencies": {
+        "esbuild": "^0.28.2",
+        "eslint": "^10.16.0",
+        "vitepress": "^2.0.0-alpha.21",
+        "markdownlint-cli": "^0.50.1",
+        "typescript-eslint": "^8.74.0",
+        "eslint-plugin-tsdoc": "^0.5.4",
+        "eslint-plugin-perfectionist": "^5.14.0",
+
+        "@types/node": "^26.6.12",
+        "@viteplus/versions": "^3.2.0",
+        "@remotex-labs/xjet": "^1.5.6",
+        "@remotex-labs/xbuild": "^3.1.1"
+    },
+    "peerDependencies": {
+        "esbuild": ">=0.18.0"
+    },
+    "peerDependenciesMeta": {
+        "esbuild": {
+            "optional": true
+        }
+    }
+}
